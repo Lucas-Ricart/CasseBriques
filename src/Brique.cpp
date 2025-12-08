@@ -1,4 +1,5 @@
 #include "Brique.h"
+#include <algorithm>
 
 // Définition des couleurs statiques
 const sf::Color Brique::COULEUR_3_PV = sf::Color::Red;
