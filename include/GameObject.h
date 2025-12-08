@@ -2,6 +2,7 @@
 
 #include <SFML/Graphics.hpp>
 #include <memory>
+#include <cmath>
 
 /**
  * @brief Classe de base pour tous les objets du jeu
@@ -10,7 +11,7 @@
  * - Position et taille
  * - Vitesse et rotation
  * - Système de rendu (cercle ou rectangle)
- * - Détection de collisions AABB
+ * - Détection de collisions AABB et Circle-AABB avancée
  */
 class GameObject {
 protected:
@@ -20,6 +21,7 @@ protected:
     float rotation;             // Rotation en degrés
     sf::Color color;            // Couleur de l'objet
     ShapeType currentShapeType; // Type de forme actuel
+    bool isActive;              // Objet actif ou non
     
     std::unique_ptr<sf::Shape> shape;  // Forme géométrique (cercle ou rectangle)
     sf::FloatRect boundingBox;         // Boîte englobante pour les collisions
@@ -46,8 +48,10 @@ public:
     virtual void update(float deltaTime);
     virtual void draw(sf::RenderWindow& window) const;
 
-    // Gestion des collisions
+    // Gestion des collisions avancées
     bool collidesWith(const GameObject& other) const;
+    bool circleRectangleCollision(const GameObject& circle, const GameObject& rectangle) const;
+    sf::Vector2f getCollisionNormal(const GameObject& other) const;
     sf::FloatRect getBoundingBox() const;
     void updateBoundingBox();
 
@@ -66,7 +70,24 @@ public:
     
     sf::Color getColor() const { return color; }
     void setColor(const sf::Color& col);
+    
+    ShapeType getShapeType() const { return currentShapeType; }
+    
+    bool getIsActive() const { return isActive; }
+    void setActive(bool active) { isActive = active; }
+    
+    // Méthodes utilitaires
+    float getRadius() const { return size.x / 2.0f; }
+    sf::Vector2f getCenter() const { return position; }
+    
+    // Méthodes de débogage
+    void drawBoundingBox(sf::RenderWindow& window) const;
 
 protected:
     void createShape(ShapeType shapeType);
+    
+private:
+    // Utilitaires pour collisions avancées
+    float distancePointToRectangle(const sf::Vector2f& point, const sf::FloatRect& rect) const;
+    sf::Vector2f clampToRectangle(const sf::Vector2f& point, const sf::FloatRect& rect) const;
 };
