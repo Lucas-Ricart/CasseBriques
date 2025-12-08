@@ -1,89 +1,217 @@
 #pragma once
 
+#include <SFML/Graphics.hpp>
+#include <SFML/Audio.hpp>
+#include <memory>
 #include "GameObject.h"
 #include "InputManager.h"
-#include <SFML/Graphics.hpp>
-#include <vector>
-#include <memory>
-
-// Forward declarations
-class Canon;
-class Balle;
-class Brique;
+#include "Canon.h"
+#include "Brique.h"
+#include "NiveauManager.h"
+#include "SystemeParticules.h"
+#include "AssetManager.h"
 
 /**
  * @brief Classe principale du jeu Casse-Briques
- * 
- * Gère :
- * - La boucle de jeu principale
- * - L'initialisation des objets
- * - La logique de gameplay
- * - Le rendu
  */
 class Game {
 private:
+    // Fenêtre SFML
     sf::RenderWindow window;
-    InputManager inputManager;
-    sf::Clock clock;
+    sf::Event event;
     
-    // États du jeu
-    bool isRunning;
-    bool gameWon;
-    bool gameLost;
+    // Managers
+    std::unique_ptr<InputManager> inputManager;
+    std::unique_ptr<NiveauManager> niveauManager;
+    std::unique_ptr<SystemeParticules> systemeParticules;
+    AssetManager& assetManager;
     
-    // Objets du jeu
+    // Objets de jeu
     std::unique_ptr<Canon> canon;
-    std::vector<std::unique_ptr<Balle>> balles;
-    std::vector<std::vector<std::unique_ptr<Brique>>> grilleBriques;
+    std::vector<std::unique_ptr<Brique>> briques;
+    std::vector<GameObject> munitions;
     
-    // Configuration de la grille
-    static constexpr int LIGNES_BRIQUES = 8;
-    static constexpr int COLONNES_BRIQUES = 12;
-    static constexpr float ESPACEMENT_BRIQUES = 5.0f;
+    // État du jeu
+    enum class EtatJeu {
+        Menu,
+        EnJeu,
+        Pause,
+        GameOver,
+        Victoire,
+        Instructions
+    };
     
-    // Configuration de l'écran
-    static constexpr unsigned int LARGEUR_ECRAN = 800;
-    static constexpr unsigned int HAUTEUR_ECRAN = 600;
+    EtatJeu etatActuel;
+    int score;
+    int vies;
+    int niveauActuel;
+    float tempsJeu;
+    
+    // Interface utilisateur
+    sf::Text textScore;
+    sf::Text textVies;
+    sf::Text textNiveau;
+    sf::Text textInstructions;
+    sf::RectangleShape barreVie;
+    sf::RectangleShape fondBarreVie;
+    
+    // Configuration
+    static constexpr float LARGEUR_FENETRE = 1024.0f;
+    static constexpr float HAUTEUR_FENETRE = 768.0f;
+    static constexpr int VIES_INITIALES = 3;
+    static constexpr float VITESSE_MUNITION = 400.0f;
 
 public:
     /**
-     * @brief Constructeur du jeu
+     * @brief Constructeur de la classe Game
      */
     Game();
 
     /**
-     * @brief Destructeur du jeu
+     * @brief Destructeur
      */
     ~Game();
 
     /**
-     * @brief Lance la boucle de jeu principale
+     * @brief Initialise le jeu
+     * @return true si l'initialisation a réussi
      */
-    void run();
+    bool initialiser();
+
+    /**
+     * @brief Boucle principale du jeu
+     */
+    void executer();
+
+    /**
+     * @brief Gère les événements d'entrée
+     */
+    void gererEvenements();
+
+    /**
+     * @brief Met à jour la logique du jeu
+     * @param deltaTime Temps écoulé depuis la dernière frame
+     */
+    void mettreAJour(float deltaTime);
+
+    /**
+     * @brief Affiche tous les éléments du jeu
+     */
+    void afficher();
 
 private:
-    // Méthodes d'initialisation
-    void initializeGame();
-    void initializeCanon();
-    void initializeBriques();
-    void setupInputCallbacks();
+    /**
+     * @brief Initialise l'interface utilisateur
+     */
+    void initialiserUI();
 
-    // Boucle de jeu
-    void handleEvents();
-    void update(float deltaTime);
-    void render();
+    /**
+     * @brief Met à jour le menu principal
+     * @param deltaTime Temps écoulé
+     */
+    void mettreAJourMenu(float deltaTime);
 
-    // Logique de jeu
-    void updateBalles(float deltaTime);
-    void checkCollisions();
-    void checkGameState();
-    void removeDestroyedObjects();
+    /**
+     * @brief Met à jour la logique de jeu
+     * @param deltaTime Temps écoulé
+     */
+    void mettreAJourJeu(float deltaTime);
 
-    // Callbacks d'entrée
-    void onMouseClick(const sf::Vector2f& mousePos);
-    void onMouseMove();
-    
-    // Utilitaires
-    bool areAllBriquesDetruites() const;
-    void resetGame();
+    /**
+     * @brief Gère les collisions entre objets
+     */
+    void gererCollisions();
+
+    /**
+     * @brief Gère les collisions munition-brique
+     * @param munition Référence vers la munition
+     */
+    void gererCollisionMunitionBrique(GameObject& munition);
+
+    /**
+     * @brief Traite la destruction d'une brique
+     * @param indiceBrique Index de la brique dans le vecteur
+     * @param positionImpact Position de l'impact
+     */
+    void traiterDestructionBrique(size_t indiceBrique, sf::Vector2f positionImpact);
+
+    /**
+     * @brief Ajoute des points au score
+     * @param points Points à ajouter
+     */
+    void ajouterScore(int points);
+
+    /**
+     * @brief Retire une vie au joueur
+     */
+    void perdreVie();
+
+    /**
+     * @brief Vérifie si le niveau est terminé
+     * @return true si toutes les briques destructibles sont détruites
+     */
+    bool niveauTermine() const;
+
+    /**
+     * @brief Passe au niveau suivant
+     */
+    void niveauSuivant();
+
+    /**
+     * @brief Réinitialise le niveau actuel
+     */
+    void reinitialiserNiveau();
+
+    /**
+     * @brief Démarre un nouveau jeu
+     */
+    void nouveauJeu();
+
+    /**
+     * @brief Affiche le menu principal
+     */
+    void afficherMenu();
+
+    /**
+     * @brief Affiche l'état de jeu
+     */
+    void afficherJeu();
+
+    /**
+     * @brief Affiche l'interface utilisateur
+     */
+    void afficherUI();
+
+    /**
+     * @brief Affiche les instructions
+     */
+    void afficherInstructions();
+
+    /**
+     * @brief Affiche l'écran de game over
+     */
+    void afficherGameOver();
+
+    /**
+     * @brief Nettoie les munitions sorties de l'écran
+     */
+    void nettoyerMunitions();
+
+    /**
+     * @brief Crée une munition depuis le canon
+     * @param direction Direction de tir
+     */
+    void creerMunition(sf::Vector2f direction);
+
+    /**
+     * @brief Configure les callbacks d'entrée
+     */
+    void configurerCallbacks();
+
+    /**
+     * @brief Centre un texte horizontalement
+     * @param text Texte à centrer
+     * @param y Position Y
+     */
+    void centrerTexte(sf::Text& text, float y);
 };
