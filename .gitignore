@@ -1,0 +1,42 @@
+# Visual Studio / IDE files
+.vscode/
+*.code-workspace
+*.suo
+*.user
+*.userosscache
+*.sln
+*.vcxproj*
+*.ncb
+*.opendb
+*.opensdf
+*.sdf
+*.ipch
+
+# Build / Output
+/build/
+bin/
+*.exe
+*.dll
+*.lib
+*.obj
+*.o
+*.pch
+
+# SFML / assets
+/assets/levels/*.txt   # si tu veux ignorer les niveaux générés, sinon garde
+/assets/*.dll          # DLL SFML si tu les mets dans assets
+/assets/*.exe          # jamais besoin d’EXE dans assets
+
+# Logs / temporary files
+*.log
+*.tmp
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# CMake
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
